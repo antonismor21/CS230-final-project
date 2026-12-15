@@ -5,8 +5,8 @@ Data:       Manhattan Coffee Shop Inspection Violations (NYC DOHMH)
 URL:        https://cs230-final-project-v5vm65fq5ymoya4lzaumxc.streamlit.app/
 
 Description:
-My app is for a college student starting an internship in Midtown who
-wants to find a clean coffee shop near the office. It uses the NYC health
+My app is for a college student who is starting an internship in Midtown
+and wants a clean coffee shop near the office. It uses NYC health
 inspection data to show each shop's latest letter grade and its violations.
   Q1: Which coffee shops in <neighborhood> have a grade of <A/B/C>?   (map)
   Q2: Which <violation types> are most common in <neighborhoods>?     (bar chart)
@@ -22,10 +22,10 @@ References: Streamlit and PyDeck documentation; course lecture slides;
 #[DEPLOY]
 # Link: https://cs230-final-project-v5vm65fq5ymoya4lzaumxc.streamlit.app/
 #
-# Files: I load the CSV with a relative path (just the file name) so it works on the
-# Streamlit server and not only on my laptop. The CSV sits next to app.py in the repo.
-# Dependencies: requirements.txt only lists streamlit and pandas. PyDeck (for the
-# map) is installed together with Streamlit, so I didn't need to add anything else.
+# Files: the CSV is loaded with a relative path (just the file name), so the app
+# works on the Streamlit server and not only on my laptop. The CSV is next to app.py.
+# Dependencies: requirements.txt only has streamlit and pandas. PyDeck (for the
+# map) comes installed with Streamlit, so I didn't have to add anything else.
 
 from datetime import datetime
 
@@ -34,10 +34,10 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-DATA_PATH = "manhattan_coffee_shop_violations.csv"   # relative path so it runs on any computer
+DATA_PATH = "manhattan_coffee_shop_violations.csv"   # relative path, so it runs on any computer
 
-# The data only gives neighborhood codes like MN17, not names,
-# so I use this dictionary to show real names in the dropdowns.
+# The data only has neighborhood codes like MN17, not names,
+# so this dictionary turns them into real names for the dropdowns.
 NEIGHBORHOODS = {
     "MN01": "Marble Hill-Inwood",
     "MN03": "Central Harlem North",
@@ -69,10 +69,10 @@ NEIGHBORHOODS = {
     "MN50": "Stuyvesant Town-Cooper Village",
 }
 
-#[DICT_DRIVEN] AUGMENT – added a hex color to the AI's grade dictionary so the same
-# dictionary drives the grade multiselect labels (Q1), the map dot colors (Q1) and
-# the bar colors in the Q3 grade chart, instead of typing colors in three places.
-# For each grade: the label shown in the multiselect, the dot color on the map
+#[DICT_DRIVEN] AUGMENT – I added a hex color to the AI's grade dictionary, so this one
+# dictionary now controls the grade labels in the Q1 multiselect, the map dot colors
+# and the bar colors in the Q3 grade chart. That way I don't type colors in three places.
+# Each grade has the label shown in the multiselect, the dot color for the map
 # ([red, green, blue, opacity]) and the same color as hex for st.bar_chart.
 GRADES = {
     "A": {"label": "A (best)", "color": [34, 139, 34, 200], "hex": "#228B22"},
@@ -80,8 +80,8 @@ GRADES = {
     "C": {"label": "C (worst)", "color": [220, 20, 60, 200], "hex": "#DC143C"},
 }
 
-# The Q2 radio button options. Each choice says which critical_flag to keep,
-# what color the bars are, and a short note I show under the chart.
+# The options for the Q2 radio button. Each one says which critical_flag to keep,
+# what color the bars should be, and a short note that shows under the chart.
 SEVERITY = {
     "All violations": {
         "flag": None,
@@ -102,15 +102,15 @@ SEVERITY = {
     },
 }
 
-FIRST_DATE = "2025-01-01"   # starting value for the Q3 date box
+FIRST_DATE = "2025-01-01"   # the date the Q3 box starts with
 
 
 #[STR_CLEAN] IDENTIFY & EXPLAIN
-# AI wrote clean_text and I kept it after checking it on the street column.
-# The dba (shop name) and street columns are in all caps and some have extra
+# The AI wrote clean_text and I kept it after testing it on the street column.
+# The dba (shop name) and street columns are all caps, and some have extra
 # spaces in the middle, like 'WEST   32 STREET'. split() with nothing inside
-# breaks the text on any amount of spaces, so the empty pieces disappear,
-# then " ".join puts the words back with one space and title() fixes the caps.
+# splits on any number of spaces, so the empty pieces just disappear.
+# Then " ".join puts the words back with one space, and title() fixes the caps.
 # Example: 'WEST   32 STREET' -> ['WEST', '32', 'STREET'] -> 'WEST 32 STREET'
 #          -> 'West 32 Street'.  A blank cell (NaN) becomes "".
 def clean_text(text):
@@ -118,14 +118,14 @@ def clean_text(text):
     Example: 'WEST   32 STREET' -> 'West 32 Street'"""
     if not isinstance(text, str):     # blank cells come in as NaN, not text
         return ""
-    words = text.split()              # split() with nothing inside drops all the extra spaces
+    words = text.split()              # split() with nothing inside drops the extra spaces
     return " ".join(words).title()
 
 
 def short_label(text, max_chars=45):
-    """The violation descriptions are very long (up to 350 characters), which
-    doesn't fit on a chart. This keeps the first sentence and adds whole words
-    until it reaches max_chars, then adds '...'."""
+    """The violation descriptions are really long (up to 350 characters) and
+    don't fit on a chart. This keeps the first sentence and adds whole words
+    until it hits max_chars, then puts '...' at the end."""
     if not isinstance(text, str):
         return "Unknown"
     first_sentence = text.split(".")[0].strip()
@@ -141,33 +141,33 @@ def short_label(text, max_chars=45):
 
 @st.cache_data
 def load_data(path=DATA_PATH):
-    """Reads the CSV and cleans the columns I use in the app.
-    It still has one row per violation, like the original file."""
+    """Reads the CSV and cleans up the columns I use in the app.
+    There is still one row per violation, just like in the original file."""
     df = pd.read_csv(path)
 
-    # clean up the shop names and streets, then build a full address
+    # clean up the shop names and streets, then put together a full address
     df["dba"] = df["dba"].apply(clean_text)
     df["street"] = df["street"].apply(clean_text)
     df["building"] = df["building"].fillna("").astype(str)
     df["address"] = (df["building"] + " " + df["street"]).str.strip()
 
-    # zip codes are saved as decimals (10001.0), so I turn them into '10001'
+    # zip codes are stored as decimals (10001.0), so I turn them into '10001'
     df["zipcode"] = df["zipcode"].apply(lambda z: str(int(z)) if pd.notna(z) else "")
 
-    # dates are text like '2026-10-26T00:00:00.000', so I convert them to real dates
+    # dates come in as text like '2026-10-26T00:00:00.000', so I turn them into real dates
     df["inspection_date"] = pd.to_datetime(df["inspection_date"], errors="coerce")
     df["grade_date"] = pd.to_datetime(df["grade_date"], errors="coerce")
 
-    # add a column with the neighborhood name from my dictionary
+    # add a column with the neighborhood name, using my dictionary
     df["neighborhood"] = df["nta"].map(NEIGHBORHOODS)
     return df
 
 
 def current_grades(df, need_location=True):
-    """Gives back one row per shop with its most recent A, B or C grade.
-    I skip rows with no letter grade (blank, N = not graded yet, Z = pending).
-    If need_location is True (for the map), I also drop shops that don't have
-    a location I can put on the map."""
+    """Returns one row per shop with its most recent A, B or C grade.
+    Rows with no letter grade are skipped (blank, N = not graded yet, Z = pending).
+    If need_location is True (for the map), shops without a location I can
+    put on the map are dropped too."""
     graded = df[df["grade"].isin(list(GRADES.keys()))]
     graded = graded.sort_values("grade_date")
     latest = graded.groupby("camis").tail(1)            # after sorting, the last row is the newest grade
@@ -178,15 +178,15 @@ def current_grades(df, need_location=True):
     return latest
 
 
-#[REUSE_FUNC] AUGMENT – the AI's first version only filtered by one neighborhood
-# and grades for Q1. I added zipcode, critical and since, and changed neighborhood
-# to a list, so the same function now does the filtering for all three questions:
-# Q1 (shops + grades), Q2 (neighborhoods + critical flag), Q3 (zip code + date).
-# Every filter defaults to None, which means "don't filter on this".
+#[REUSE_FUNC] AUGMENT – the AI's first version only filtered Q1, by one neighborhood
+# and the grades. I added zipcode, critical and since, and made neighborhoods a list,
+# so now this one function does the filtering for all three questions:
+# Q1 (neighborhood + grades), Q2 (neighborhoods + critical flag), Q3 (zip code + date).
+# Every filter starts as None, which means "don't filter on this".
 def filter_data(data, neighborhoods=None, grades=None, zipcode=None,
                 critical=None, since=None):
     """Filters the rows by any mix of neighborhoods (list), grades (list),
-    zip code, critical flag and a start date. A filter left as None isn't applied."""
+    zip code, critical flag and a start date. A filter left as None is skipped."""
     result = data
     if neighborhoods is not None:
         result = result[result["neighborhood"].isin(neighborhoods)]
@@ -202,9 +202,9 @@ def filter_data(data, neighborhoods=None, grades=None, zipcode=None,
 
 
 def shop_map(shops):
-    """Makes the PyDeck map: one dot per shop, colored by its grade,
-    and a tooltip with the name, address and grade when you hover."""
-    shops = shops.copy()   # work on a copy so the original data isn't changed
+    """Builds the PyDeck map: one dot per shop, colored by its grade, with
+    a tooltip that shows the name, address and grade when you hover."""
+    shops = shops.copy()   # work on a copy so the original table doesn't change
     shops["color"] = shops["grade"].apply(lambda g: GRADES[g]["color"])
     shops["grade_date_text"] = shops["grade_date"].dt.strftime("%b %d, %Y")
 
@@ -215,9 +215,9 @@ def shop_map(shops):
         get_position="[longitude, latitude]",
         get_fill_color="color",
         get_radius=40,          # dot size in meters
-        pickable=True,          # needed so the tooltip shows on hover
+        pickable=True,          # needed for the tooltip to show on hover
     )
-    # start the map at the middle of the shops being shown
+    # center the map on the shops that are being shown
     view = pdk.ViewState(
         latitude=shops["latitude"].mean(),
         longitude=shops["longitude"].mean(),
@@ -230,8 +230,8 @@ def shop_map(shops):
 
 
 #[AI_REWRITE] REVISE / REWRITE
-# This is the version the AI gave me. It does everything in one long chain,
-# which works but is hard to read and to debug one step at a time.
+# This is the version the AI gave me. It does everything in one long chain.
+# It works, but it's hard to read and I can't check it one step at a time.
 #
 # def top_violations(rows, n=10):
 #     return (rows.dropna(subset=["violation_description"])
@@ -243,18 +243,18 @@ def shop_map(shops):
 
 def top_violations(rows, n=10):
     """Counts how often each violation shows up in rows and returns the
-    n most common ones as a table with a short label for the chart."""
-    # step 1: skip rows that have no violation written down
+    n most common ones as a table, with a short label for the chart."""
+    # step 1: skip the rows that have no violation written down
     rows = rows[rows["violation_description"].notna()]
 
-    # step 2: count each description; value_counts already sorts biggest first
+    # step 2: count each description (value_counts already sorts biggest first)
     counts = rows["violation_description"].value_counts()
 
     # step 3: keep only the top n
     counts = counts.head(n)
 
-    # step 4: build the table row by row, with the code in front of a short
-    # label so two different violations never end up with the same name
+    # step 4: build the table one row at a time, with the code in front of a short
+    # label, so two different violations never end up with the same name
     table_rows = []
     for description, total in counts.items():
         code = rows[rows["violation_description"] == description]["violation_code"].iloc[0]
@@ -267,29 +267,29 @@ def top_violations(rows, n=10):
 
 
 def page_q1(df, shops):
-    """Page for Q1: the user picks a neighborhood and grades and sees the map."""
+    """Page for Q1: the user picks a neighborhood and grades and sees them on the map."""
     st.header("Where can I get a clean coffee?")
     st.write("Pick a neighborhood and the grades you're willing to accept. "
              "Each dot is a coffee shop, colored by its most recent letter "
              "grade from the NYC Health Department.")
 
-    # dropdown of neighborhood names, starting on Midtown since that's where my user works
+    # dropdown of neighborhood names, starting on Midtown because that's where my user works
     names = sorted(shops["neighborhood"].dropna().unique())
     default_index = names.index("Midtown-Midtown South") if "Midtown-Midtown South" in names else 0
     neighborhood = st.selectbox("Neighborhood", names, index=default_index)
 
-    # all three grades are selected at the start
+    # all three grades are picked to start with
     grade_choices = st.multiselect(
         "Grades to show", list(GRADES.keys()), default=list(GRADES.keys()),
         format_func=lambda g: GRADES[g]["label"],
     )
 
-    # if the user removes every grade there is nothing to show, so I warn them
+    # if the user takes off every grade there's nothing to show, so I tell them
     if not grade_choices:
         st.warning("Choose at least one grade to see shops.")
         return
 
-    # if no shop matches, I show a message instead of an empty map
+    # if no shop matches, show a message instead of an empty map
     result = filter_data(shops, neighborhoods=[neighborhood], grades=grade_choices)
     if result.empty:
         st.info(f"No coffee shops in {neighborhood} have a grade of "
@@ -303,8 +303,8 @@ def page_q1(df, shops):
 
 
 def page_q2(df, shops):
-    """Page for Q2: the user picks neighborhoods and a severity, and sees the
-    10 most common violations there as a bar chart."""
+    """Page for Q2: the user picks neighborhoods and a severity and sees the
+    10 most common violations there in a bar chart."""
     st.header("What goes wrong most often?")
     st.write("A grade is just one letter. This page shows which problems inspectors "
              "actually find most in the neighborhoods you pick, so you know what "
@@ -331,15 +331,15 @@ def page_q2(df, shops):
              f"in {', '.join(chosen)}. These are the {len(top)} most common:")
 
     #[LIST_COMP] IDENTIFY & EXPLAIN
-    # AI wrote this list comprehension to build the bar labels. st.bar_chart cuts
+    # The AI wrote this list comprehension to make the bar labels. st.bar_chart cuts
     # long names off, so each bar gets a short label: its rank plus the violation code.
-    # enumerate() gives the position i (starting at 0, so I add 1) and the label;
-    # split(':')[0] keeps only the part before the colon, which is the code.
+    # enumerate() gives the position i (it starts at 0, so I add 1) and the label,
+    # and split(':')[0] keeps only the part before the colon, which is the code.
     # Example (Midtown, all violations):
     # ["10F: Non-food contact surface...", "06D: Food contact surface..."]
     #   becomes ["#1 10F", "#2 06D"]
-    # The rank keeps labels unique even when two bars share a code (02B, 04N, 06C, 10F
-    # each have two descriptions), and the table under the chart explains each label.
+    # The rank keeps the labels unique even when two bars have the same code (02B, 04N,
+    # 06C and 10F each have two descriptions). The table under the chart explains each one.
     top["Rank"] = [f"#{i + 1} {label.split(':')[0]}" for i, label in enumerate(top["Violation"])]
     st.subheader(f"Top {len(top)} {severity.lower()} in {', '.join(chosen)}")
     st.bar_chart(
@@ -359,13 +359,13 @@ def page_q2(df, shops):
                      hide_index=True)
 
 
-#[INPUT_CHECK] AUGMENT – the user types the Q3 date by hand, so it can be wrong.
+#[INPUT_CHECK] AUGMENT – the Q3 date is typed by hand, so it can be wrong.
 # I added a try/except for text that isn't a real date (like '2025-13-40' or 'june'),
-# and if statements for an empty box, a date after the last inspection, and a date
-# before the data starts. Each case shows a message instead of crashing.
+# and if statements for an empty box, a date after the last inspection and a date
+# before the data starts. Each case shows a message instead of crashing the app.
 def read_date(date_text, first_date, last_date):
-    """Turns the text the user typed into a date. Returns None and shows a
-    helpful message if the text is empty, not a date, or out of range."""
+    """Turns what the user typed into a date. If the text is empty, isn't a
+    date or is out of range, it shows a helpful message and returns None."""
     date_text = date_text.strip()
     if date_text == "":
         st.warning("Type a date to start, for example 2025-01-01.")
@@ -390,16 +390,16 @@ def read_date(date_text, first_date, last_date):
 
 def clean_shops_since(df, zipcode, since):
     """Finds the shops in zipcode that were inspected on or after since and
-    had no critical violation at any of those inspections."""
+    had no critical violations at any of those inspections."""
     recent = filter_data(df, zipcode=zipcode, since=since)
     if recent.empty:
         return recent
 
-    # shops that got at least one critical violation in that time
+    # shops that got at least one critical violation during that time
     critical_ids = recent[recent["critical_flag"] == "Critical"]["camis"].unique()
     clean = recent[~recent["camis"].isin(critical_ids)].copy()
 
-    # one row per shop: last inspection date and how many minor violations it had
+    # one row per shop: its last inspection date and how many minor violations it had
     clean["minor"] = clean["critical_flag"] == "Not Critical"
     table = clean.groupby("camis").agg(
         Shop=("dba", "first"),
@@ -411,14 +411,14 @@ def clean_shops_since(df, zipcode, since):
 
 
 def page_q3(df, shops):
-    """Page for Q3: the user picks a zip code and types a date, and sees the
-    shops with no critical violations since then, plus the grades in that zip."""
+    """Page for Q3: the user picks a zip code and types a date, and sees the shops
+    with no critical violations since then, plus the grades in that zip code."""
     st.header("Which shops have stayed clean?")
     st.write("A shop can have an A today and still have had a serious problem "
              "a few months ago. Pick your zip code and a start date to see the "
              "shops that had no critical violations at any inspection since then.")
 
-    # zip code dropdown, showing the neighborhood next to each zip so it's easier to pick
+    # zip code dropdown with the neighborhood next to each zip, so it's easier to pick
     zip_names = df[df["zipcode"] != ""].groupby("zipcode")["neighborhood"].first()
     zips = sorted(zip_names.index)
     labels = [f"{z} ({zip_names[z]})" for z in zips]
@@ -444,7 +444,7 @@ def page_q3(df, shops):
                 f"{since:%Y-%m-%d} had at least one critical violation.")
         return
 
-    # add each shop's current grade from Q1 (some have none yet)
+    # add each shop's current grade from Q1 (some don't have one yet)
     grades = current_grades(df, need_location=False).set_index("camis")["grade"]
     table["Grade"] = table["camis"].map(grades).fillna("Not graded")
     table = table.sort_values(["Grade", "Shop"])
@@ -461,7 +461,7 @@ def page_q3(df, shops):
     st.caption("Only shops inspected since your date are counted, because a shop "
                "with no inspection has no record either way.")
 
-    # bar chart of the current grades of every graded shop in this zip,
+    # bar chart of the current grades of every graded shop in this zip code,
     # one column per grade so each bar gets its own color from GRADES
     zip_shops = filter_data(current_grades(df, need_location=False), zipcode=zipcode)
     st.subheader(f"Current grades of all coffee shops in {zipcode}")
@@ -479,7 +479,7 @@ def page_q3(df, shops):
                "ones in the table, so you can compare.")
 
 
-# sidebar choices: the label in the radio button and the function that draws that page
+# sidebar choices: the label in the radio button and the function that draws the page
 PAGES = {
     "Q1: Shops by grade (map)": page_q1,
     "Q2: Common violations (chart)": page_q2,
@@ -494,7 +494,7 @@ def main():
     df = load_data()
     shops = current_grades(df)
 
-    # sidebar to switch between the three questions
+    # sidebar for switching between the three questions
     page = st.sidebar.radio("Question", list(PAGES.keys()))
     st.sidebar.caption("Data: NYC Health Department inspections of Manhattan "
                        "coffee shops, 2019 to October 2026.")
