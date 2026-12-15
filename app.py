@@ -22,19 +22,19 @@ References: Streamlit and PyDeck documentation; course lecture slides;
 #[DEPLOY]
 # Link: https://cs230-final-project-v5vm65fq5ymoya4lzaumxc.streamlit.app/
 #
-# Files: the CSV is loaded with a relative path (just the file name), so the app
-# works on the Streamlit server and not only on my laptop. The CSV is next to app.py.
+# Files: the CSV is found next to app.py with a relative path, so the app works on
+# the Streamlit server and on any laptop, from whatever folder it is started in.
 # Dependencies: requirements.txt only has streamlit and pandas. PyDeck (for the
 # map) comes installed with Streamlit, so I didn't have to add anything else.
 
 from datetime import datetime
-
-
+import os
+import inspect
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-DATA_PATH = "manhattan_coffee_shop_violations.csv"   # relative path, so it runs on any computer
+DATA_PATH = os.path.join(os.path.dirname(__file__), "manhattan_coffee_shop_violations.csv")   # the CSV sits next to app.py
 
 # The data only has neighborhood codes like MN17, not names,
 # so this dictionary turns them into real names for the dropdowns.
@@ -348,7 +348,7 @@ def page_q2(df, shops):
         y="Citations",
         color=SEVERITY[severity]["color"],
         horizontal=True,
-        sort="-Citations",                  # biggest bar on top
+        **({"sort": "-Citations"} if "sort" in inspect.signature(st.bar_chart).parameters else {}),  # biggest bar on top; older Streamlit versions have no sort option
         x_label="Violation (see table below)", y_label="Number of citations (2019-2026)",
     )
     st.caption(SEVERITY[severity]["note"] + " Counts are citations, not shops: one shop "
