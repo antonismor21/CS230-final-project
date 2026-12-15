@@ -22,8 +22,8 @@ References: Streamlit and PyDeck documentation; course lecture slides;
 #[DEPLOY]
 # Link: (paste your Streamlit Community Cloud link here)
 #
-# Files: I load the CSV with a relative path (data/...) so it works on the
-# Streamlit server and not only on my laptop, and the data folder is in the repo.
+# Files: I load the CSV with a relative path (just the file name) so it works on the
+# Streamlit server and not only on my laptop. The CSV sits next to app.py in the repo.
 # Dependencies: requirements.txt only lists streamlit and pandas. PyDeck (for the
 # map) is installed together with Streamlit, so I didn't need to add anything else.
 
@@ -34,7 +34,7 @@ import pandas as pd
 import pydeck as pdk
 import streamlit as st
 
-DATA_PATH = "data/manhattan_coffee_shop_violations.csv"   # relative path so it runs on any computer
+DATA_PATH = "manhattan_coffee_shop_violations.csv"   # relative path so it runs on any computer
 
 # The data only gives neighborhood codes like MN17, not names,
 # so I use this dictionary to show real names in the dropdowns.
