@@ -2,7 +2,7 @@
 Name:       Antonis Moraitis
 CS230:      Section 2
 Data:       Manhattan Coffee Shop Inspection Violations (NYC DOHMH)
-URL:        (add Streamlit Cloud link after deploying)
+URL:        https://cs230-final-project-v5vm65fq5ymoya4lzaumxc.streamlit.app/
 
 Description:
 My app is for a college student starting an internship in Midtown who
@@ -20,7 +20,7 @@ References: Streamlit and PyDeck documentation; course lecture slides;
 # Run with: streamlit run app.py
 
 #[DEPLOY]
-# Link: (paste your Streamlit Community Cloud link here)
+# Link: https://cs230-final-project-v5vm65fq5ymoya4lzaumxc.streamlit.app/
 #
 # Files: I load the CSV with a relative path (just the file name) so it works on the
 # Streamlit server and not only on my laptop. The CSV sits next to app.py in the repo.
